@@ -46,7 +46,7 @@ Temporizador). En la fase 1 solo el **cronómetro** es funcional y realista; las
   icono del reloj), portado de la app hermana `C:\Users\jmlop\lokit` (solo lectura). El PIN queda en memoria como predicción (remoto > PIN > local) y
   **desbloquear no arma**: se arma como siempre en *Restablecer*. Código: `ui/PinForcing.kt` (PIN → valores, con tests), `ui/PhoneModel.kt` (cajas y máscaras),
   `ui/FakePhone.kt`, `ui/PhoneDraw.kt`, `ui/KeyFeedback.kt`, `ui/PhoneSettingsScreen.kt` (capturas y editor). Capturas en ficheros internos (`BlobStore`).
-  Probado en el emulador Android con capturas de prueba; sin probar en móvil real ni compilado en iOS (selector de fotos de `Platform.ios.kt` y `-framework PhotosUI`).
+  Probado en el emulador Android con capturas de prueba; compilado en iOS (Actions del 2026-12-31, a la primera) y sin probar en móvil real (lo más dudoso, el selector de fotos de `Platform.ios.kt`).
 - **Magic Friends (SPEC §9):** un ayudante cambia en remoto, en directo, los ajustes de forzaje (lista blanca `RemoteKeys`). Efectivo = `remoto ?: local`; se lee en cada
   vuelta/Parar (plan vivo en `Stopwatch.resetAndArm { … }`), también tras armar. Interruptor del móvil en los ajustes (apagado = sin red). Sin red usa la última instantánea.
   Código: `ui/RemoteSettings.kt` (lista blanca, validación y parche del ayudante), `ui/MagicFriends.kt` (controladores del mago y del ayudante + almacén), `ui/MagicFriendsScreen.kt` (pantalla del mago),
@@ -66,7 +66,7 @@ Temporizador). En la fase 1 solo el **cronómetro** es funcional y realista; las
   Magic Friends (mago) probado en el emulador Android contra el servidor real (conectar, crear/aceptar/activar/borrar sesión, cambio remoto tras armar, sin red con la app reiniciada, interruptor apagado = 0 sockets).
   Magic Friends (ayudante, lista de conexiones) probado en el emulador contra el servidor real con el CLI de `magicfriends` de mago, con **dos magos**: unirse a tres sesiones, aceptar, entrar, enviar el plan completo, guardar la plantilla con la sesión pausada,
   activarla (el ayudante lo ve en vivo y el mago recibe la plantilla), salir desde dentro y desde la lista (borra la plantilla y el mago ve «sin controlador»), conexión borrada por el mago. Falta una prueba app↔app con dos móviles reales.
-  iOS: el Actions del 2026-11-18 (fases 1 y 2, librería 0.1) compiló a la primera y el `.ipa` llevaba la URL y la `appKey`. La librería 0.2 y la lista de conexiones (código común, sin cambios de plataforma) aún no se han compilado en iOS.
+  iOS: el Actions del 2026-11-18 (fases 1 y 2, librería 0.1) compiló a la primera y el `.ipa` llevaba la URL y la `appKey`. La librería 0.2 y la lista de conexiones se compilaron en iOS el 2026-12-31 (junto con el modo PIN).
 
 ## Reglas de código para que compile en iOS
 - En `commonMain`: nada de `java.*` ni `android.*`. Usar `kotlinx-datetime` (0.6.1), `kotlin.math.*` y, si hace falta aritmética

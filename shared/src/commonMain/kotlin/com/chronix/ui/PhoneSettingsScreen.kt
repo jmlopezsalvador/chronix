@@ -2,10 +2,11 @@ package com.chronix.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,9 +24,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -38,6 +42,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -89,9 +94,9 @@ fun PhoneSettingsScreen(
         return
     }
 
+    Box(Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing)) {
     Column(
-        Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(scroll).padding(20.dp),
+        Modifier.fillMaxSize().scrollBar(scroll, Color.Black).verticalScroll(scroll).padding(20.dp),
     ) {
         TextButton(onClick = onBack) { Text("‹ Volver", fontSize = 18.sp) }
         Text("Móvil falso", fontSize = 28.sp, color = Color.Black)
@@ -140,6 +145,8 @@ fun PhoneSettingsScreen(
         OutlinedButton(onClick = { editingHidden = true }) { Text("Posición y tamaño") }
         Spacer(Modifier.height(32.dp))
     }
+    MoreBelow(scroll, Modifier.align(Alignment.BottomCenter))
+    }
 }
 
 /** Fila «etiqueta  deslizador». */
@@ -154,10 +161,44 @@ private fun SliderRow(
     }
 }
 
-/** Fila desplazable de opciones excluyentes. */
+/** Fila de controles que salta de línea cuando no caben: en estas pantallas solo se desliza en vertical. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Wrap(content: @Composable () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+/** Barra de desplazamiento siempre visible cuando no cabe todo. Va antes de `verticalScroll` en la cadena. */
+private fun Modifier.scrollBar(state: ScrollState, color: Color) = drawWithContent {
+    drawContent()
+    val max = state.maxValue
+    if (max <= 0 || max == Int.MAX_VALUE) return@drawWithContent
+    val w = 4.dp.toPx()
+    val x = size.width - w - 2.dp.toPx()
+    val thumb = maxOf(32.dp.toPx(), size.height * size.height / (size.height + max))
+    val y = (size.height - thumb) * state.value / max
+    val corner = CornerRadius(w / 2f)
+    drawRoundRect(color.copy(alpha = 0.18f), Offset(x, 0f), Size(w, size.height), corner)
+    drawRoundRect(color.copy(alpha = 0.75f), Offset(x, y), Size(w, thumb), corner)
+}
+
+/** Aviso de que quedan opciones por debajo; tocarlo baja. */
+@Composable
+private fun MoreBelow(state: ScrollState, modifier: Modifier = Modifier) {
+    if (!state.canScrollForward) return
+    val scope = rememberCoroutineScope()
+    Box(
+        modifier.fillMaxWidth().background(Color(0xF02B3A55))
+            .clickable { scope.launch { state.animateScrollTo(state.value + state.viewportSize * 3 / 4) } }
+            .padding(vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text("▼ Más opciones", fontSize = 12.sp, color = Color.White) }
+}
+
+/** Opciones excluyentes. */
 @Composable
 private fun <T> Chips(options: List<Pair<String, T>>, selected: T, onPick: (T) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Wrap {
         for ((name, value) in options) {
             FilterChip(selected = selected == value, onClick = { onPick(value) }, label = { Text(name) })
         }
@@ -350,14 +391,25 @@ private fun BoxEditor(
         } else {
             Column(
                 Modifier.align(if (panelTop) Alignment.TopCenter else Alignment.BottomCenter).fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.88f)).safeDrawingPadding()
-                    .heightIn(max = 340.dp).verticalScroll(rememberScrollState()).padding(12.dp),
+                    .background(Color.Black.copy(alpha = 0.88f))
+                    // Solo el margen del borde en el que está pegado; el otro sería una franja vacía.
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Horizontal + if (panelTop) WindowInsetsSides.Top else WindowInsetsSides.Bottom,
+                        ),
+                    )
+                    .heightIn(max = 340.dp),
+            ) {
+            val panelScroll = rememberScrollState()
+            Box(Modifier.weight(1f, fill = false)) {
+            Column(
+                Modifier.fillMaxWidth().scrollBar(panelScroll, Color.White).verticalScroll(panelScroll).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("Cajas de «$title» (toca una caja para seleccionarla)", fontSize = 14.sp, color = Color.White)
                 if (image == null) Text("Sin captura: las cajas se colocan sobre fondo gris.", fontSize = 11.sp, color = Color(0xFFFFB74D))
 
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Wrap {
                     for (sp in specs) {
                         FilterChip(selected = sp.key == selected, onClick = { selected = sp.key; testing = false }, label = { Text(sp.label) })
                     }
@@ -451,7 +503,7 @@ private fun BoxEditor(
                 }
 
                 if (isPad) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Wrap {
                         OutlinedButton(onClick = {
                             val b = spec?.let { current.box(it) }
                             if (b != null && Specs.hitOf(spec) != null) {
@@ -480,20 +532,30 @@ private fun BoxEditor(
                     }
                 }
 
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { onDone(current) }) { Text("Guardar") }
-                    OutlinedButton(onClick = { onDone(null) }) { Text("Cancelar") }
-                    if (selMask != null) {
-                        OutlinedButton(onClick = {
-                            current = current.removeMask(screenId!!, selMask.id)
-                            selected = specs.first().key
-                        }) { Text("Eliminar máscara") }
-                    } else if (spec != null) {
-                        OutlinedButton(onClick = { current = current.resetBox(spec.key) }) { Text("Restablecer caja") }
-                    }
-                    OutlinedButton(onClick = { panelTop = !panelTop }) { Text(if (panelTop) "Panel abajo" else "Panel arriba") }
-                    OutlinedButton(onClick = { panelHidden = true }) { Text("Ocultar panel") }
+                if (selMask != null) {
+                    OutlinedButton(onClick = {
+                        current = current.removeMask(screenId!!, selMask.id)
+                        selected = specs.first().key
+                    }) { Text("Eliminar máscara") }
+                } else if (spec != null) {
+                    OutlinedButton(onClick = { current = current.resetBox(spec.key) }) { Text("Restablecer caja") }
                 }
+            }
+            MoreBelow(panelScroll, Modifier.align(Alignment.BottomCenter))
+            }
+            // Acciones siempre a la vista, fuera del desplazamiento.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val slim = PaddingValues(horizontal = 4.dp)
+                Button(onClick = { onDone(current) }, Modifier.weight(1f), contentPadding = slim) { Text("Guardar", maxLines = 1) }
+                OutlinedButton(onClick = { onDone(null) }, Modifier.weight(1f), contentPadding = slim) { Text("Cancelar", maxLines = 1) }
+                OutlinedButton(onClick = { panelTop = !panelTop }, Modifier.weight(1f), contentPadding = slim) {
+                    Text(if (panelTop) "▼ Bajar" else "▲ Subir", maxLines = 1)
+                }
+                OutlinedButton(onClick = { panelHidden = true }, Modifier.weight(1f), contentPadding = slim) { Text("Ocultar", maxLines = 1) }
+            }
             }
         }
     }
