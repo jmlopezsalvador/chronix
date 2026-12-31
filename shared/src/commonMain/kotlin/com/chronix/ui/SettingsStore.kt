@@ -16,6 +16,13 @@ interface KeyValueStore {
     fun remove(key: String)
 }
 
+/** Ficheros internos (las capturas del móvil falso). Android: filesDir. iOS: Documents. */
+interface BlobStore {
+    fun read(name: String): ByteArray?
+    fun write(name: String, bytes: ByteArray)
+    fun delete(name: String)
+}
+
 /** Máximo del contador completo forzado al parar: 99 min 59 s 99 cs, en centésimas. Lo comparten los ajustes locales y los remotos. */
 const val STOP_FULL_CS_MAX: Long = 99L * 6000 + 59 * 100 + 99
 
@@ -47,6 +54,10 @@ data class AppSettings(
     val showGuide: Boolean = true,
     /** Usar Magic Friends en este móvil: si está activo, un ayudante puede cambiar en remoto los ajustes de forzaje. Solo con esto se abre la red. */
     val magicFriendsEnabled: Boolean = false,
+    /** Modo de la app: la predicción se escribe en los ajustes o se teclea como PIN en el móvil falso. */
+    val appMode: AppMode = AppMode.NORMAL,
+    /** Modo PIN, forzaje por vueltas: dígitos del PIN que van a cada vuelta (1 o 2). */
+    val pinDigitsPerLap: Int = 2,
 )
 
 /** ¿Se ven los totales? Depende del ajuste y de que el diseño los tenga (el iPhone no). */
@@ -54,11 +65,14 @@ fun AppSettings.totalsVisible(): Boolean = showTotals && ClockThemes.byId(themeI
 
 /**
  * Plan de forzaje de estos ajustes. Con los totales ocultos, «total» no existe y se fuerza la vuelta.
- * Si hay ajustes remotos ([remote], Magic Friends activo) se solapan sobre los locales: `remoto[clave] ?: local[clave]`.
+ * Prioridad: remoto (Magic Friends) > PIN tecleado ([pin], modo PIN) > ajustes locales.
  * Es el único sitio donde se construye el [ForcePlan].
  */
-fun AppSettings.forcePlan(remote: RemoteOverrides? = null): ForcePlan {
-    val s = if (remote == null) this else withRemote(remote)
+fun AppSettings.forcePlan(remote: RemoteOverrides? = null, pin: String = ""): ForcePlan {
+    // El PIN se interpreta según el modo de forzaje que vaya a valer (el remoto puede cambiarlo).
+    val effective = if (remote == null) this else withRemote(remote)
+    val typed = withRemote(pinOverrides(pin, effective.forceMode, effective.stopSubmode, pinDigitsPerLap))
+    val s = if (remote == null) typed else typed.withRemote(remote)
     return ForcePlan(
         mode = s.forceMode,
         lapCs = s.forcedCs,
@@ -89,6 +103,8 @@ class SettingsStore(val prefs: KeyValueStore) {
             stopCentis = prefs.getLong("stopCs", d.stopCentis.toLong()).toInt().coerceIn(0, 99),
             stopFullCs = prefs.getLong("stopFullCs", d.stopFullCs).coerceIn(0L, STOP_FULL_CS_MAX),
             magicFriendsEnabled = prefs.getBoolean("mfEnabled", d.magicFriendsEnabled),
+            appMode = if (prefs.getString("appMode") == "PIN") AppMode.PIN else AppMode.NORMAL,
+            pinDigitsPerLap = prefs.getLong("pinDigitsPerLap", d.pinDigitsPerLap.toLong()).toInt().coerceIn(1, 2),
         )
     }
 
@@ -106,5 +122,73 @@ class SettingsStore(val prefs: KeyValueStore) {
         prefs.putLong("stopCs", s.stopCentis.toLong())
         prefs.putLong("stopFullCs", s.stopFullCs)
         prefs.putBoolean("mfEnabled", s.magicFriendsEnabled)
+        prefs.putString("appMode", s.appMode.name)
+        prefs.putLong("pinDigitsPerLap", s.pinDigitsPerLap.toLong())
+    }
+
+    // ---- Móvil falso del modo PIN (claves con prefijo «pin.») ----
+
+    private fun float(key: String, default: Float, lo: Float, hi: Float) =
+        (prefs.getString(key)?.toFloatOrNull() ?: default).coerceIn(lo, hi)
+
+    private fun int(key: String, default: Int, lo: Int, hi: Int) = prefs.getLong(key, default.toLong()).toInt().coerceIn(lo, hi)
+
+    fun loadPhone(): PhoneSettings {
+        val d = PhoneSettings()
+        val overrides = HashMap<String, Zone?>()
+        val maskStyles = HashMap<String, MaskStyle>()
+        for (spec in Specs.all) {
+            val raw = prefs.getString("pin.box_${spec.key}")
+            if (raw != null) {
+                if (raw.isEmpty()) overrides[spec.key] = null else Zone.decode(raw)?.let { overrides[spec.key] = it }
+            }
+            MaskStyle.decode(prefs.getString("pin.mask_${spec.key}"))?.let { maskStyles[spec.key] = it }
+        }
+        val screenMasks = ScreenId.entries.associateWith { id ->
+            (prefs.getString("pin.masks_${id.name}") ?: "").split(";").filter { it.isNotBlank() }.mapNotNull { MaskItem.decode(it) }
+        }.filterValues { it.isNotEmpty() }
+        return PhoneSettings(
+            overrides = overrides,
+            maskOverrides = maskStyles,
+            masks = screenMasks,
+            fbStyle = FeedbackStyle.entries.firstOrNull { it.name == prefs.getString("pin.fbStyle") } ?: d.fbStyle,
+            fbLight = prefs.getBoolean("pin.fbLight", d.fbLight),
+            fbIntensity = float("pin.fbIntensity", d.fbIntensity, 0.05f, 0.9f),
+            fbTint = prefs.getLong("pin.fbTint", d.fbTint),
+            dotSize = float("pin.dotSize", d.dotSize, 0.2f, 1.5f),
+            dotGap = float("pin.dotGap", d.dotGap, 0f, 3f),
+            dimEnabled = prefs.getBoolean("pin.dimEnabled", d.dimEnabled),
+            dimSeconds = int("pin.dimSeconds", d.dimSeconds, 1, 120),
+            dimLevel = float("pin.dimLevel", d.dimLevel, 0f, 0.95f),
+            dimBlur = int("pin.dimBlur", d.dimBlur, 0, 40),
+            iconShape = IconShape.entries.firstOrNull { it.name == prefs.getString("pin.iconShape") } ?: d.iconShape,
+            iconLabel = prefs.getBoolean("pin.iconLabel", d.iconLabel),
+            iconLabelSize = float("pin.iconLabelSize", d.iconLabelSize, 0.008f, 0.04f),
+            iconLabelColor = prefs.getLong("pin.iconLabelColor", d.iconLabelColor),
+        )
+    }
+
+    fun savePhone(p: PhoneSettings) {
+        for (spec in Specs.all) {
+            if (p.overrides.containsKey(spec.key)) prefs.putString("pin.box_${spec.key}", p.overrides[spec.key]?.encode() ?: "")
+            else prefs.remove("pin.box_${spec.key}")
+            val style = p.maskOverrides[spec.key]
+            if (style != null) prefs.putString("pin.mask_${spec.key}", style.encode()) else prefs.remove("pin.mask_${spec.key}")
+        }
+        for (id in ScreenId.entries) prefs.putString("pin.masks_${id.name}", p.masksOf(id).joinToString(";") { it.encode() })
+        prefs.putString("pin.fbStyle", p.fbStyle.name)
+        prefs.putBoolean("pin.fbLight", p.fbLight)
+        prefs.putString("pin.fbIntensity", p.fbIntensity.toString())
+        prefs.putLong("pin.fbTint", p.fbTint)
+        prefs.putString("pin.dotSize", p.dotSize.toString())
+        prefs.putString("pin.dotGap", p.dotGap.toString())
+        prefs.putBoolean("pin.dimEnabled", p.dimEnabled)
+        prefs.putLong("pin.dimSeconds", p.dimSeconds.toLong())
+        prefs.putString("pin.dimLevel", p.dimLevel.toString())
+        prefs.putLong("pin.dimBlur", p.dimBlur.toLong())
+        prefs.putString("pin.iconShape", p.iconShape.name)
+        prefs.putBoolean("pin.iconLabel", p.iconLabel)
+        prefs.putString("pin.iconLabelSize", p.iconLabelSize.toString())
+        prefs.putLong("pin.iconLabelColor", p.iconLabelColor)
     }
 }

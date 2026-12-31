@@ -150,3 +150,29 @@ caducidad de una sesión ya creada.
   el controlador, **se borra la plantilla** de esa sesión (el móvil del mago vuelve a sus ajustes y vibra, `SettingsChanged`) y la conexión desaparece de la lista. La sesión sigue siendo del mago. Sin conexión se ofrece
   quitarla solo de la lista (el mago seguirá viéndole como ayudante). «Quitar» en una conexión *pendiente* también intenta salir en el servidor, por si el mago ya la había aceptado. El ayudante no borra sesiones: eso es del mago.
 - MF18. Limitaciones: la lista es local (otro móvil del mismo ayudante tiene la suya); el estado de cada tarjeta es el de la última vez que se entró en ese mago; el QR y cambiar la caducidad de una sesión, para la fase 3.
+
+## 10. Modo PIN (acordado e implementado el 2026-12-30)
+Segundo modo de arranque: la predicción no se deja escrita en los ajustes, se teclea como PIN en un móvil falso bloqueado.
+La pantalla de bloqueo, el teclado y el escritorio se resuelven como en la app hermana `lokit` (capturas y cajas invisibles).
+
+- PN1. **Ajuste de modo:** *Normal* (por defecto, todo como hasta ahora) o *PIN*.
+- PN2. En modo PIN la app también **abre en el cronómetro**. El móvil se «bloquea» con una **pulsación larga (0,8 s) en la pestaña Cronómetro**;
+  el cronómetro se pone a cero y vibra.
+- PN3. **Flujo:** bloqueo falso → toque → teclado → PIN + OK → escritorio falso de una sola página (sin scroll) → icono del reloj → cronómetro.
+- PN4. **Desbloquear no arma el forzaje:** el cronómetro funciona normal (demostración con vueltas reales). El PIN solo deja guardados los valores.
+- PN5. **Armado:** el mismo de siempre (pulsación larga en *Restablecer*, R17), sin salir al bloqueo. Al armar se usan los valores del PIN.
+- PN6. **Reparto del PIN, modo por vueltas:** 1 o 2 dígitos por vuelta, configurable (por defecto 2). `031292` = 03, 12, 92. El número de vueltas forzadas
+  sale de la longitud; un dígito suelto al final vale como 0X (`03129` = 03, 12, 09).
+- PN7. **Modo cronómetro:** 2 dígitos = centésimas (*solo centésimas*); 6 dígitos `MMSScc` = contador completo (`031292` = 03:12,92).
+- PN8. Los valores del PIN **no cambian los ajustes guardados** y solo viven en memoria, hasta el siguiente bloqueo o cerrar la app.
+  Sirven para volver a armar tantas veces como haga falta.
+- PN9. **Prioridad:** remoto (Magic Friends) > PIN > ajustes locales.
+- PN10. **OK sin teclear nada** desbloquea sin guardar predicción.
+- PN11. **Pantallas configurables** (como en lokit): captura de bloqueo, teclado y escritorio; fondo limpio; máscaras de hora y fecha reales; una caja por
+  tecla, OK y borrar; puntos del PIN; resalte de teclas; modo atenuado del bloqueo. En el escritorio, una caja para el icono del reloj, que pinta el icono elegido (R23).
+  Sin patrón, intentos ni PIN revelado.
+- PN12. Instrucciones y guía de inicio explican el modo.
+- PN13. Armar sin PIN tecleado usa los valores de los ajustes, como en el modo normal.
+- PN14. En el móvil falso, los ajustes se abren con una pulsación larga en una caja oculta (por defecto, esquina superior derecha), con la misma
+  duración que R15. El botón «atrás» de Android no hace nada y las barras del sistema se ocultan.
+- PN15. El icono del escritorio admite forma (círculo, cuadrado redondeado, sin fondo) y nombre opcional (el de R24).

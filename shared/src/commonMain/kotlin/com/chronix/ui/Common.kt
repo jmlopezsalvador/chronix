@@ -71,6 +71,16 @@ fun TickEffect(state: StopwatchState) {
 fun Modifier.resetGesture(p: StopwatchScreenParams): Modifier =
     blocksSecret().pressAndHold(ARM_HOLD_MS, onHold = p.onArmForcing, onTap = { p.state.reset() })
 
+/** Modo PIN: acción de «bloquear el móvil». Null en modo normal (las pestañas no hacen nada). */
+val LocalLockGesture = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
+/** Gesto secreto del modo PIN: pulsación larga en la pestaña Cronómetro (la seleccionada). */
+@Composable
+fun Modifier.lockGesture(isStopwatchTab: Boolean): Modifier {
+    val lock = LocalLockGesture.current
+    return if (isStopwatchTab && lock != null) pressAndHold(ARM_HOLD_MS, onHold = lock) else this
+}
+
 /** Barra inferior plana: icono + etiqueta. Las pestañas no hacen nada en la fase 1. */
 @Composable
 fun FlatBottomBar(theme: ClockTheme, labelSize: Int = 11, boldSelected: Boolean = false, filledSelected: Boolean = true) {
@@ -81,7 +91,7 @@ fun FlatBottomBar(theme: ClockTheme, labelSize: Int = 11, boldSelected: Boolean 
         theme.tabs.forEachIndexed { i, tab ->
             val sel = i == theme.selectedTab
             val color = if (sel) theme.navSelected else theme.navIcon
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).lockGesture(sel), horizontalAlignment = Alignment.CenterHorizontally) {
                 IconView(tab.icon, color, 26.dp, filled = sel && filledSelected)
                 Text(
                     tab.label, color = color, fontSize = labelSize.sp, maxLines = 1,
@@ -102,7 +112,7 @@ fun PillBottomBar(theme: ClockTheme) {
     ) {
         theme.tabs.forEachIndexed { i, tab ->
             val sel = i == theme.selectedTab
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).lockGesture(sel), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier.width(64.dp).height(32.dp).clip(RoundedCornerShape(50))
                         .background(if (sel) theme.navSelectedBg else androidx.compose.ui.graphics.Color.Transparent),

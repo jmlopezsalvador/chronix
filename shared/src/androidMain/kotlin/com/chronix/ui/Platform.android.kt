@@ -10,6 +10,13 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import java.io.File
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -29,6 +36,38 @@ actual fun SystemBarsEffect(darkBackground: Boolean) {
             controller.isAppearanceLightNavigationBars = !darkBackground
         }
     }
+}
+
+@Composable
+actual fun ImmersiveEffect() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        var ctx: Context = view.context
+        while (ctx is ContextWrapper && ctx !is Activity) ctx = ctx.baseContext
+        val controller = (ctx as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+}
+
+@Composable
+actual fun BlockBack() = BackHandler {}
+
+@Composable
+actual fun rememberImagePicker(onPicked: (ByteArray) -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) ctx.contentResolver.openInputStream(uri)?.use { onPicked(it.readBytes()) }
+    }
+    return { launcher.launch("image/*") }
+}
+
+class FileBlobStore(context: Context) : BlobStore {
+    private val dir = File(context.filesDir, "capturas").apply { mkdirs() }
+    override fun read(name: String): ByteArray? = File(dir, name).takeIf { it.exists() }?.readBytes()
+    override fun write(name: String, bytes: ByteArray) { File(dir, name).writeBytes(bytes) }
+    override fun delete(name: String) { File(dir, name).delete() }
 }
 
 private fun vibratorOf(context: Context): Vibrator? = if (Build.VERSION.SDK_INT >= 31) {

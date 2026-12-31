@@ -9,6 +9,18 @@ import androidx.compose.runtime.Composable
 @Composable
 expect fun SystemBarsEffect(darkBackground: Boolean)
 
+/** Oculta las barras del sistema mientras esté en pantalla (móvil falso: la captura ya trae su barra). */
+@Composable
+expect fun ImmersiveEffect()
+
+/** Anula el botón «atrás» del sistema mientras esté en pantalla (un móvil bloqueado no se cierra con «atrás»). */
+@Composable
+expect fun BlockBack()
+
+/** Devuelve una función que abre la galería; al elegir una imagen llama a `onPicked` con sus bytes. */
+@Composable
+expect fun rememberImagePicker(onPicked: (ByteArray) -> Unit): () -> Unit
+
 /**
  * Cambio de icono y de nombre de la app (lo que ve el usuario en el lanzador). Android lo hace con un `activity-alias`
  * por combinación y reinicia la app; iOS solo puede cambiar el icono (con un aviso del sistema, sin reiniciar).

@@ -71,6 +71,15 @@ private val guidePages = listOf(
         ),
     ),
     GuidePage(
+        "Modo PIN (opcional)",
+        listOf(
+            "En lugar de escribir los números en los ajustes, los tecleas como PIN al desbloquear un móvil falso.",
+            "Se activa en los ajustes, «Modo de la app». Antes hay que cargar tus capturas en «Móvil falso».",
+            "Para bloquear, mantén pulsada la pestaña «Cronómetro». Teclea los números y pulsa OK: se ve tu escritorio con el icono del reloj.",
+            "Desbloquear no arma nada: haz tu demostración y, cuando quieras el efecto, mantén pulsado Restablecer como siempre.",
+        ),
+    ),
+    GuidePage(
         "Magic Friends (opcional)",
         listOf(
             "Un ayudante puede cambiar tus números del forzaje desde su móvil, en directo, incluso después de armarlo.",

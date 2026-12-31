@@ -90,8 +90,8 @@ def main():
                   '      "platform": "ios",\n      "size": "1024x1024"\n    }\n  ],\n'
                   '  "info": {\n    "author": "xcode",\n    "version": 1\n  }\n}\n')
 
-        # --- Miniatura para la lista de ajustes (96 px, base64)
-        thumb = im.resize((96, 96), Image.LANCZOS)
+        # --- Miniatura para los ajustes y el escritorio falso (144 px, base64)
+        thumb = im.resize((144, 144), Image.LANCZOS)
         buf = io.BytesIO()
         thumb.save(buf, format="PNG", optimize=True)
         kt_items.append((icon_id, label, base64.b64encode(buf.getvalue()).decode("ascii")))
@@ -141,7 +141,7 @@ def main():
     lines = [
         "// GENERADO por tools/gen_icons.py. No editar a mano.\n",
         "package com.chronix.ui\n\n",
-        "/** Icono de la app elegible en los ajustes. `thumbB64` es una miniatura PNG de 96 px en base64. */\n",
+        "/** Icono de la app elegible en los ajustes. `thumbB64` es una miniatura PNG de 144 px en base64. */\n",
         "class AppIcon(val id: String, val label: String, val thumbB64: String)\n\n",
         "/** Nombre de la app elegible en los ajustes (solo Android puede cambiarlo). */\n",
         "class AppName(val id: String, val label: String)\n\n",

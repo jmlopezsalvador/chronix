@@ -188,7 +188,7 @@ private fun SamsungNav(t: ClockTheme) {
                 val selected = i == t.selectedTab
                 Box(
                     Modifier.width(if (selected) 84.dp else 70.dp).height(54.dp).clip(RoundedCornerShape(50))
-                        .background(if (selected) t.navSelectedBg else Color.Transparent),
+                        .background(if (selected) t.navSelectedBg else Color.Transparent).lockGesture(selected),
                     contentAlignment = Alignment.Center,
                 ) { IconView(tab.icon, t.navIcon, 26.dp, filled = selected) }
             }

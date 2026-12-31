@@ -52,6 +52,7 @@ fun SecretSettingsScreen(
     onOpenInstructions: () -> Unit,
     onOpenMagicFriends: () -> Unit,
     onOpenHelper: () -> Unit,
+    onOpenPhone: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
     var warning by remember { mutableStateOf<String?>(null) }
@@ -91,6 +92,34 @@ fun SecretSettingsScreen(
             Spacer(Modifier.weight(1f))
         }
         Text("Ajustes", fontSize = 28.sp, color = Color.Black)
+
+        Section("Modo de la app")
+        listOf(
+            AppMode.NORMAL to "Normal: la predicción se escribe aquí, en los ajustes",
+            AppMode.PIN to "PIN: la predicción se teclea al desbloquear un móvil falso",
+        ).forEach { (mode, label) ->
+            val pick = { focus.clearFocus(); onChange(settings.copy(appMode = mode)) }
+            Row(Modifier.fillMaxWidth().clickable { pick() }, verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = settings.appMode == mode, onClick = { pick() })
+                Text(label, color = Color.Black)
+            }
+        }
+        if (settings.appMode == AppMode.PIN) {
+            Text(
+                "Para bloquear: en el cronómetro, mantén pulsada la pestaña «Cronómetro». Desbloquear no arma nada; " +
+                    "para armar, pulsación larga en Restablecer, como siempre. Lo tecleado manda sobre los números de abajo.",
+                fontSize = 13.sp, color = Color.Gray,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("Dígitos del PIN por vuelta", color = Color.Black)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                listOf(1, 2).forEach { n ->
+                    RadioButton(selected = settings.pinDigitsPerLap == n, onClick = { focus.clearFocus(); onChange(settings.copy(pinDigitsPerLap = n)) })
+                    Text("$n", color = Color.Black, modifier = Modifier.padding(end = 16.dp))
+                }
+            }
+            OutlinedButton(onClick = { focus.clearFocus(); onOpenPhone() }) { Text("Móvil falso: capturas y cajas") }
+        }
 
         Section("Look and feel")
         ClockThemes.all.forEach { t ->

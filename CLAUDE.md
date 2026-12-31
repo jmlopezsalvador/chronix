@@ -42,6 +42,11 @@ Temporizador). En la fase 1 solo el **cronómetro** es funcional y realista; las
   primer Parar tras armar: solo centésimas o contador completo; la vuelta en curso se ajusta sola). Regla: lo que se fuerza se
   sustituye siempre (el contador completo puede retroceder); lo que no se fuerza nunca retrocede. Al terminar el forzaje el
   cronómetro vuelve a ser normal. Nada debe ser visible. Ajuste «Mostrar tiempos totales» para ocultar la columna de totales.
+- **Modo PIN (SPEC §10):** ajuste «Modo de la app». Pulsación larga en la pestaña *Cronómetro* → móvil falso (bloqueo → PIN → escritorio con el
+  icono del reloj), portado de la app hermana `C:\Users\jmlop\lokit` (solo lectura). El PIN queda en memoria como predicción (remoto > PIN > local) y
+  **desbloquear no arma**: se arma como siempre en *Restablecer*. Código: `ui/PinForcing.kt` (PIN → valores, con tests), `ui/PhoneModel.kt` (cajas y máscaras),
+  `ui/FakePhone.kt`, `ui/PhoneDraw.kt`, `ui/KeyFeedback.kt`, `ui/PhoneSettingsScreen.kt` (capturas y editor). Capturas en ficheros internos (`BlobStore`).
+  Probado en el emulador Android con capturas de prueba; sin probar en móvil real ni compilado en iOS (selector de fotos de `Platform.ios.kt` y `-framework PhotosUI`).
 - **Magic Friends (SPEC §9):** un ayudante cambia en remoto, en directo, los ajustes de forzaje (lista blanca `RemoteKeys`). Efectivo = `remoto ?: local`; se lee en cada
   vuelta/Parar (plan vivo en `Stopwatch.resetAndArm { … }`), también tras armar. Interruptor del móvil en los ajustes (apagado = sin red). Sin red usa la última instantánea.
   Código: `ui/RemoteSettings.kt` (lista blanca, validación y parche del ayudante), `ui/MagicFriends.kt` (controladores del mago y del ayudante + almacén), `ui/MagicFriendsScreen.kt` (pantalla del mago),
